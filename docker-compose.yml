@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  dr-qa-dashboard:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile.dr-dashboard
+    container_name: dr-qa-dashboard
+    ports:
+      - "${API_PORT:-8082}:8082"
+    environment:
+      - DR_PHOTO_API_URL=${DR_PHOTO_API_URL:-http://localhost:8001}
+      - API_PORT=${API_PORT:-8082}
+      - API_HOST=${API_HOST:-0.0.0.0}
+      - DATABASE_URL=${DATABASE_URL:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - ./data/dr_photos:/app/data/dr_photos:ro
+      - ./data/dr_sessions:/app/data/dr_sessions:ro
+    depends_on:
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: dr-qa-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:

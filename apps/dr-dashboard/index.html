@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DR Photo Verification Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #334155;
+            --bg-hover: #3f4f63;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-yellow: #eab308;
+            --accent-red: #ef4444;
+            --accent-orange: #f97316;
+            --border-color: #475569;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Stats Bar - Top */
+        .stats-bar {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, #1a2744 100%);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            gap: 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.125rem;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-value.green { color: var(--accent-green); }
+        .stat-value.red { color: var(--accent-red); }
+        .stat-value.yellow { color: var(--accent-yellow); }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        select {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.4rem 0.75rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-box .search-icon {
+            position: absolute;
+            left: 0.6rem;
+            color: var(--text-secondary);
+            pointer-events: none;
+            font-size: 0.875rem;
+        }
+
+        .search-box input {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.4rem 0.75rem 0.4rem 2rem;
+            border-radius: 0.375rem;
+            font-size: 0.8rem;
+            width: 160px;
+            transition: all 0.2s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            width: 200px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-card);
+            border-radius: 0.25rem;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent-red);
+        }
+
+        .status-dot.connected {
+            background: var(--accent-green);
+            box-shadow: 0 0 6px var(--accent-green);
+        }
+
+        /* Main Layout */
+        .main {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: calc(100vh - 100px);
+        }
+
+        /* Sessions Panel */
+        .sessions-panel {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            z-index: 10;
+        }
+
+        .panel-header h2 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge {
+            background: var(--accent-blue);
+            color: white;
+            padding: 0.1rem 0.4rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .sessions-list {
+            padding: 0.5rem;
+        }
+
+        .session-card {
+            background: var(--bg-card);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            margin-bottom: 0.4rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .session-card:hover {
+            border-color: var(--accent-blue);
+            transform: translateX(2px);
+        }
+
+        .session-card.selected {
+            border-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .session-card.needs-review {
+            border-left: 3px solid var(--accent-yellow);
+        }
+
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.4rem;
+        }
+
+        .dr-number {
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .status-badge {
+            padding: 0.1rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-active { background: var(--accent-blue); }
+        .status-completed { background: var(--accent-green); }
+        .status-complete { background: var(--accent-green); }
+        .status-needs_review { background: var(--accent-yellow); color: #000; }
+        .status-failed { background: var(--accent-red); }
+
+        .qa-badge {
+            font-size: 0.65rem;
+            padding: 0.1rem 0.35rem;
+            border-radius: 0.25rem;
+            font-weight: 600;
+        }
+        .qa-badge.passed { background: rgba(34, 197, 94, 0.2); color: var(--accent-green); }
+        .qa-badge.failed { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .qa-badge.review { background: rgba(234, 179, 8, 0.2); color: var(--accent-yellow); }
+        .qa-badge.pending { background: rgba(148, 163, 184, 0.2); color: var(--text-secondary); }
+
+        .session-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            height: 3px;
+            background: var(--bg-primary);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        /* Details Panel */
+        .details-panel {
+            padding: 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 0.75rem;
+            opacity: 0.4;
+        }
+
+        /* QA Progress Banner - TOP PRIORITY */
+        .qa-progress-banner {
+            background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+            border: 1px solid var(--accent-blue);
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .qa-progress-banner.processing {
+            border-color: var(--accent-blue);
+            animation: pulse-border 2s infinite;
+        }
+
+        .qa-progress-banner.passed {
+            background: linear-gradient(135deg, #14532d 0%, #1e293b 100%);
+            border-color: var(--accent-green);
+        }
+
+        .qa-progress-banner.failed {
+            background: linear-gradient(135deg, #7f1d1d 0%, #1e293b 100%);
+            border-color: var(--accent-red);
+        }
+
+        .qa-progress-banner.review {
+            background: linear-gradient(135deg, #713f12 0%, #1e293b 100%);
+            border-color: var(--accent-yellow);
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+            50% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+        }
+
+        .qa-icon {
+            font-size: 2rem;
+        }
+
+        .qa-info {
+            flex: 1;
+        }
+
+        .qa-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .qa-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .qa-progress-bar {
+            width: 200px;
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .qa-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .qa-stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+        }
+
+        .qa-stat {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .qa-stat.pass { color: var(--accent-green); }
+        .qa-stat.fail { color: var(--accent-red); }
+        .qa-stat.review { color: var(--accent-yellow); }
+
+        /* Detail Header */
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .detail-title-area {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .detail-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .detail-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            font-size: 0.8rem;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-qa {
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            color: white;
+        }
+
+        .btn-qa:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+
+        .btn-sync {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-sync:hover { background: var(--bg-hover); }
+
+        .btn-delete {
+            background: var(--accent-red);
+            color: white;
+        }
+
+        .btn-delete:hover { background: #dc2626; }
+
+        /* Photo Viewer - PRIMARY FOCUS */
+        .photo-viewer-section {
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        
+
+        @media (max-width: 900px) {
+            
+            
+        }
+
+        
+
+        .photo-main img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .photo-main:hover::after {
+            content: '🔍 Click to enlarge';
+            position: absolute;
+            bottom: 0.75rem;
+            right: 0.75rem;
+            background: rgba(0,0,0,0.8);
+            padding: 0.4rem 0.75rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            color: white;
+        }
+
+        .photo-nav {
+            position: absolute;
+            bottom: 0.75rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(0,0,0,0.7);
+            padding: 0.4rem 0.75rem;
+            border-radius: 1rem;
+        }
+
+        .photo-nav button {
+            background: transparent;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+            font-size: 1rem;
+        }
+
+        .photo-nav button:hover { color: var(--accent-blue); }
+
+        .photo-nav .current {
+            font-size: 0.8rem;
+            padding: 0.25rem;
+        }
+
+        /* Step AI Analysis */
+        
+
+        
+
+        .step-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .step-status {
+            padding: 0.2rem 0.6rem;
+            border-radius: 0.25rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .step-status.passed { background: var(--accent-green); }
+        .step-status.failed { background: var(--accent-red); }
+        .step-status.pending { background: var(--bg-card); color: var(--text-secondary); }
+        .step-status.review { background: var(--accent-yellow); color: #000; }
+
+        
+
+        .ai-findings h4 {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .finding-item {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.4rem;
+            align-items: flex-start;
+        }
+
+        .finding-icon { flex-shrink: 0; }
+
+        
+
+        .btn-approve {
+            background: var(--accent-green);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-reject {
+            background: var(--accent-red);
+            color: white;
+            flex: 1;
+        }
+
+        /* Horizontal Step Navigator */
+        .step-navigator {
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+        }
+
+        .step-nav-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .step-nav-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .step-nav-progress {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .steps-horizontal {
+            display: flex;
+            gap: 0.25rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        .step-chip {
+            flex-shrink: 0;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            background: var(--bg-card);
+            border: 2px solid transparent;
+            transition: all 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            min-width: 80px;
+        }
+
+        .step-chip:hover { border-color: var(--accent-blue); }
+
+        .step-chip.current {
+            border-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .step-chip.passed { border-color: var(--accent-green); background: rgba(34, 197, 94, 0.1); }
+        .step-chip.failed { border-color: var(--accent-red); background: rgba(239, 68, 68, 0.1); }
+        .step-chip.review { border-color: var(--accent-yellow); background: rgba(234, 179, 8, 0.1); }
+
+        .step-chip-num {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .step-chip-name {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-align: center;
+            max-width: 70px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .step-chip-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 0.2rem;
+        }
+
+        .step-chip-status.passed { background: var(--accent-green); }
+        .step-chip-status.failed { background: var(--accent-red); }
+        .step-chip-status.pending { background: var(--text-secondary); }
+        .step-chip-status.review { background: var(--accent-yellow); }
+
+        /* Meta Info Grid */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .meta-item {
+            background: var(--bg-secondary);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+
+        .meta-label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-value {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* Photo Lightbox Modal */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .lightbox.active { display: flex; }
+
+        .lightbox-content {
+            max-width: 95vw;
+            max-height: 95vh;
+            position: relative;
+        }
+
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 90vh;
+            object-fit: contain;
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: -2rem;
+            right: 0;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+
+        .lightbox-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            font-size: 2rem;
+            padding: 1rem;
+            cursor: pointer;
+        }
+
+        .lightbox-nav:hover { background: rgba(255,255,255,0.2); }
+        .lightbox-nav.prev { left: -3rem; }
+        .lightbox-nav.next { right: -3rem; }
+
+        .lightbox-info {
+            position: absolute;
+            bottom: -2.5rem;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        /* Loading & Spinner */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--bg-card);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 0.75rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            border-left: 3px solid var(--accent-blue);
+            font-size: 0.85rem;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .toast.success { border-left-color: var(--accent-green); }
+        .toast.error { border-left-color: var(--accent-red); }
+        .toast.warning { border-left-color: var(--accent-yellow); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+    
+        
+        /* V11 - Buttons at TOP of analysis panel - ALWAYS VISIBLE */
+        .step-actions-top {
+            display: flex;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #1a3a1a 0%, #2d4a2d 100%);
+            padding: 0.5rem;
+            border-bottom: 2px solid #4CAF50;
+            flex-shrink: 0;
+            min-height: 40px;
+            order: -1;
+        }
+
+        .step-actions-top .btn {
+            flex: 1;
+            padding: 0.4rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .step-actions-top .btn-approve {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 6px;
+        }
+
+        .step-actions-top .btn-reject {
+            background: linear-gradient(135deg, #f44336, #da190b);
+            color: white;
+            border: none;
+            border-radius: 6px;
+        }
+
+        /* V10 FIX - Clean consolidated CSS with sticky buttons */
+        .photo-and-analysis {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 0.5rem;
+            height: calc(100vh - 340px);
+            min-height: 200px;
+            max-height: 280px;
+            overflow: hidden;
+        }
+        
+        .photo-main {
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #1a1a2e;
+            height: 100%;
+            max-height: 280px;
+        }
+        
+        .photo-main img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .step-analysis {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+            height: 100%;
+            max-height: 280px;
+        }
+        
+        .step-info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.4rem 0.6rem;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            max-height: 28px;
+        }
+        
+        .ai-findings {
+            flex: 1;
+            padding: 0.4rem;
+            overflow-y: auto;
+            font-size: 0.65rem;
+            line-height: 1.2;
+            max-height: 180px;
+        }
+        
+        .ai-findings h4 {
+            font-size: 0.7rem;
+            margin: 0 0 0.2rem 0;
+        }
+        
+        .ai-findings p, .ai-findings li {
+            font-size: 0.6rem;
+            margin: 0.15rem 0;
+            line-height: 1.15;
+        }
+        
+        .ai-findings ul {
+            padding-left: 0.8rem;
+            margin: 0.2rem 0;
+        }
+        
+        .step-actions {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-tertiary);
+            padding: 0.4rem;
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+            min-height: 36px;
+            position: sticky;
+            bottom: 0;
+        }
+        
+        .step-actions .btn {
+            flex: 1;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+    
+        /* V13 - STICKY BUTTONS - Always visible at bottom of analysis */
+        .step-analysis {
+            display: flex !important;
+            flex-direction: column !important;
+            position: relative !important;
+            height: 280px !important;
+            max-height: 280px !important;
+            overflow: hidden !important;
+        }
+
+        .step-info-header {
+            flex-shrink: 0 !important;
+            max-height: 32px !important;
+        }
+
+        .step-actions-top {
+            order: 1 !important;
+            display: flex !important;
+            gap: 0.5rem !important;
+            background: linear-gradient(135deg, #1a3a1a 0%, #2d4a2d 100%) !important;
+            padding: 8px !important;
+            flex-shrink: 0 !important;
+            min-height: 44px !important;
+            position: absolute !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 100 !important;
+            border-top: 2px solid #4CAF50 !important;
+        }
+
+        .step-actions-top .btn {
+            flex: 1 !important;
+            padding: 8px 12px !important;
+            font-size: 0.85rem !important;
+            font-weight: 700 !important;
+            border-radius: 6px !important;
+        }
+
+        .step-actions-top .btn-approve {
+            background: linear-gradient(135deg, #4CAF50, #45a049) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .step-actions-top .btn-reject {
+            background: linear-gradient(135deg, #f44336, #da190b) !important;
+            color: white !important;
+            border: none !important;
+        }
+
+        .ai-findings {
+            flex: 1 !important;
+            overflow-y: auto !important;
+            padding-bottom: 50px !important;  /* Space for sticky buttons */
+            max-height: 200px !important;
+        }
+
+    
+        /* V16 - DRAGGABLE floating action buttons - can be moved anywhere */
+        .floating-actions {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.5rem 1rem 0.75rem 1rem;
+            background: linear-gradient(135deg, #1e3a2f 0%, #2d4a3d 100%);
+            border-radius: 12px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.5), 0 0 0 2px rgba(76,175,80,0.3);
+            justify-content: center;
+            z-index: 1000;
+            min-width: 300px;
+            flex-direction: column;
+            align-items: center;
+            cursor: default;
+            user-select: none;
+        }
+
+        .floating-actions .drag-handle {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+            padding: 4px 0;
+            margin-bottom: 4px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .floating-actions .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .floating-actions .drag-handle-icon {
+            width: 40px;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            transition: background 0.2s;
+        }
+
+        .floating-actions .drag-handle:hover .drag-handle-icon {
+            background: rgba(255,255,255,0.5);
+        }
+
+        .floating-actions .button-row {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .floating-actions.dragging {
+            opacity: 0.9;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 0 3px rgba(76,175,80,0.5);
+        }
+
+        .floating-actions .btn {
+            flex: 1;
+            max-width: 200px;
+            padding: 0.6rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .floating-actions .btn-approve {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: 2px solid #5cbf60;
+        }
+
+        .floating-actions .btn-approve:hover {
+            background: linear-gradient(135deg, #5cbf60, #4CAF50);
+            transform: translateY(-2px);
+        }
+
+        .floating-actions .btn-reject {
+            background: linear-gradient(135deg, #f44336, #da190b);
+            color: white;
+            border: 2px solid #ff5252;
+        }
+
+        .floating-actions .btn-reject:hover {
+            background: linear-gradient(135deg, #ff5252, #f44336);
+            transform: translateY(-2px);
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Stats Bar -->
+    <div class="stats-bar" id="statsBar">
+        <div class="stat-item">
+            <span class="stat-label">Total DRs</span>
+            <span class="stat-value" id="statTotal">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">QA Passed</span>
+            <span class="stat-value green" id="statPassed">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">QA Failed</span>
+            <span class="stat-value red" id="statFailed">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Pending QA</span>
+            <span class="stat-value yellow" id="statPending">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">QA Cost (Today)</span>
+            <span class="stat-value" id="statCost">$0.00</span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+            </svg>
+            DR Photo Verification
+        </h1>
+        <div class="header-controls">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Enter DR number and press Enter...">
+            </div>
+            <select id="projectFilter">
+                <option value="">All Projects</option>
+                <option value="Lawley">Lawley</option>
+                <option value="Mohadin">Mohadin</option>
+                <option value="Mamelodi">Mamelodi</option>
+                <option value="Test">Test</option>
+            </select>
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="needs_review">Needs Review</option>
+            </select>
+            <div class="connection-status">
+                <span class="status-dot" id="wsStatusDot"></span>
+                <span id="wsStatus">Disconnected</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Sessions Panel -->
+        <aside class="sessions-panel">
+            <div class="panel-header">
+                <h2>Live Submissions</h2>
+                <span class="badge" id="sessionCount">0</span>
+            </div>
+            <div class="sessions-list" id="sessionsList">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading sessions...
+                </div>
+            </div>
+        </aside>
+
+        <!-- Details Panel -->
+        <section class="details-panel" id="detailsPanel">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <path d="M21 15l-5-5L5 21"/>
+                </svg>
+                <p>Select a submission to view details</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Photo Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-content">
+            <button class="lightbox-close" onclick="closeLightbox()">×</button>
+            <button class="lightbox-nav prev" onclick="lightboxNav(-1)">‹</button>
+            <img id="lightboxImg" src="" alt="Full size photo">
+            <button class="lightbox-nav next" onclick="lightboxNav(1)">›</button>
+            <div class="lightbox-info" id="lightboxInfo"></div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // Configuration
+        const API_BASE = 'http://72.61.197.178:8001/api';
+        const DR_API_BASE = 'http://72.61.197.178:8001/api';
+        const WS_URL = 'ws://72.61.197.178:8001/ws';
+
+        // State
+        let sessions = [];
+        let allSessions = [];
+        let selectedSession = null;
+        let selectedStep = 1;
+        let ws = null;
+        let qaPollingInterval = null;
+
+        // Elements
+        const sessionsList = document.getElementById('sessionsList');
+        const detailsPanel = document.getElementById('detailsPanel');
+        const sessionCount = document.getElementById('sessionCount');
+        const wsStatus = document.getElementById('wsStatus');
+        const wsStatusDot = document.getElementById('wsStatusDot');
+        const searchInput = document.getElementById('searchInput');
+        const projectFilter = document.getElementById('projectFilter');
+        const statusFilter = document.getElementById('statusFilter');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSessions();
+            loadStats();
+            connectWebSocket();
+
+            // Event listeners
+            searchInput.addEventListener('input', (e) => filterSessions());
+            // Handle Enter key in search to create/load session
+            searchInput.addEventListener('keypress', async (e) => {
+                if (e.key === 'Enter') {
+                    const drNumber = searchInput.value.trim().toUpperCase();
+                    if (!drNumber) return;
+
+                    // Ensure it starts with DR
+                    const fullDR = drNumber.startsWith('DR') ? drNumber : 'DR' + drNumber;
+                    const project = projectFilter.value || 'LAW';
+
+                    console.log('[Search] Enter pressed, loading/creating session for:', fullDR);
+
+                    // Try to load existing session first
+                    try {
+                        const checkResponse = await fetch(`${API_BASE}/sessions/${fullDR}?project=${project}`);
+                        if (checkResponse.ok) {
+                            // Session exists, select it
+                            console.log('[Search] Existing session found, selecting...');
+                            await selectSession(fullDR, project);
+                            showToast(`Loaded session for ${fullDR}`, 'success');
+                            return;
+                        }
+                    } catch (err) {
+                        console.log('[Search] No existing session, will create new');
+                    }
+
+                    // Create new session
+                    try {
+                        showToast(`Creating session for ${fullDR}...`, 'info');
+                        const createResponse = await fetch(
+                            `${API_BASE}/sessions?dr_number=${fullDR}&project=${project}`,
+                            { method: 'POST' }
+                        );
+
+                        if (createResponse.ok) {
+                            const result = await createResponse.json();
+                            console.log('[Search] Session created:', result);
+                            showToast(`Created session for ${fullDR} with ${result.photo_count} photos`, 'success');
+
+                            // Reload sessions list and select the new one
+                            await loadSessions();
+                            await selectSession(fullDR, project);
+                        } else {
+                            const error = await createResponse.json();
+                            console.error('[Search] Create failed:', error);
+
+                            if (createResponse.status === 409) {
+                                showToast(`Session already exists for ${fullDR}`, 'warning');
+                                await selectSession(fullDR, project);
+                            } else if (createResponse.status === 404) {
+                                showToast(`No photos found for ${fullDR}`, 'error');
+                            } else {
+                                showToast(error.detail || 'Failed to create session', 'error');
+                            }
+                        }
+                    } catch (error) {
+                        console.error('[Search] Error creating session:', error);
+                        showToast('Failed to create session: ' + error.message, 'error');
+                    }
+                }
+            });
+
+            projectFilter.addEventListener('change', () => filterSessions());
+            statusFilter.addEventListener('change', () => filterSessions());
+
+            // Auto-refresh (only when not viewing detail)
+            setInterval(() => {
+                if (!selectedSession) loadSessions();
+            }, 30000);
+        });
+
+        // Load stats
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                if (response.ok) {
+                    const stats = await response.json();
+                    document.getElementById('statTotal').textContent = stats.total || 0;
+                    document.getElementById('statPassed').textContent = stats.qa_passed || 0;
+                    document.getElementById('statFailed').textContent = stats.qa_failed || 0;
+                    document.getElementById('statPending').textContent = stats.pending_qa || 0;
+                }
+            } catch (e) { console.error('Stats error:', e); }
+        }
+
+        // Load sessions
+        async function loadSessions() {
+            try {
+                const response = await fetch(`${API_BASE}/sessions`);
+                if (!response.ok) throw new Error('Failed to load sessions');
+                allSessions = await response.json();
+                sessions = [...allSessions];
+                filterSessions();
+            } catch (error) {
+                console.error('Load sessions error:', error);
+                sessionsList.innerHTML = '<div class="empty-state"><p>Failed to load sessions</p></div>';
+            }
+        }
+
+        // Filter sessions
+        function filterSessions() {
+            const search = searchInput.value.toLowerCase();
+            const project = projectFilter.value;
+            const status = statusFilter.value;
+
+            sessions = allSessions.filter(s => {
+                if (search && !s.dr_number.toLowerCase().includes(search)) return false;
+                if (project && s.project !== project) return false;
+                if (status && s.status !== status) return false;
+                return true;
+            });
+
+            sessionCount.textContent = sessions.length;
+            renderSessionsList();
+        }
+
+        // Render sessions list
+        function renderSessionsList() {
+            if (sessions.length === 0) {
+                sessionsList.innerHTML = '<div class="empty-state"><p>No sessions found</p></div>';
+                return;
+            }
+
+            sessionsList.innerHTML = sessions.map(session => {
+                const isSelected = selectedSession && selectedSession.dr_number === session.dr_number && selectedSession.project === session.project;
+                const progress = (session.steps_completed / session.total_steps) * 100;
+                const qaBadge = getQABadge(session);
+
+                return `
+                    <div class="session-card ${isSelected ? 'selected' : ''} ${session.needs_review ? 'needs-review' : ''}"
+                         onclick="selectSession('${session.dr_number}', '${session.project}')">
+                        <div class="session-header">
+                            <span class="dr-number">${session.dr_number}</span>
+                            <div style="display: flex; gap: 0.25rem; align-items: center;">
+                                ${qaBadge}
+                                <span class="status-badge status-${session.status}">${formatStatus(session.status)}</span>
+                            </div>
+                        </div>
+                        <div class="session-info">
+                            <span>Step ${session.current_step}/${session.total_steps}</span>
+                            <span>${formatTimeAgo(session.last_activity)}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progress}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Get QA badge
+        function getQABadge(session) {
+            if (!session.qa_status || session.qa_status === 'pending' || session.qa_status === 'not_started') {
+                return '<span class="qa-badge pending">● NO QA</span>';
+            }
+            if (session.qa_status === 'in_progress') {
+                return '<span class="qa-badge" style="background:rgba(59,130,246,0.2);color:var(--accent-blue);">⟳ Running</span>';
+            }
+            if (session.qa_status === 'passed') {
+                return `<span class="qa-badge passed">✓ ${session.qa_score || 0}%</span>`;
+            }
+            if (session.qa_status === 'failed') {
+                return `<span class="qa-badge failed">✗ ${session.qa_score || 0}%</span>`;
+            }
+            if (session.qa_status === 'needs_review') {
+                const reviewCount = session.qa_issues_count || session.needs_review_count || '?';
+                return `<span class="qa-badge review">⚠ ${reviewCount} Review</span>`;
+            }
+            return '<span class="qa-badge pending">● NO QA</span>';
+        }
+
+        // Select session
+        async function selectSession(drNumber, project) {
+            console.log('[selectSession] START - DR:', drNumber, 'Project:', project);
+            try {
+                detailsPanel.innerHTML = '<div class="loading"><div class="spinner"></div>Loading details...</div>';
+                console.log('[selectSession] Fetching session...');
+                const response = await fetch(`${API_BASE}/sessions/${drNumber}?project=${project}`);
+                console.log('[selectSession] Response:', response.status, response.ok);
+                if (!response.ok) throw new Error('Failed to load session');
+                selectedSession = await response.json();
+                // Build steps array from photos
+                buildStepsFromPhotos(selectedSession);
+                console.log('[selectSession] Session loaded, current_step:', selectedSession.current_step);
+                // Find first step with photo, or default to 1
+                const firstPhotoStep = selectedSession.steps?.find(s => s.has_photo)?.step_number || 1;
+                selectedStep = firstPhotoStep;
+                console.log('[selectSession] Calling renderSessionDetail...');
+                renderSessionDetail();
+                console.log('[selectSession] renderSessionDetail complete');
+                renderSessionsList();
+                console.log('[selectSession] renderSessionsList complete, now calling loadQAStatus...');
+
+                // Load QA status
+                await loadQAStatus(drNumber, project);
+                console.log('[selectSession] END - All complete');
+            } catch (error) {
+                console.error('[selectSession] ERROR:', error);
+                showToast('Failed to load session details', 'error');
+            }
+        }
+
+        // Render session detail
+        function renderSessionDetail() {
+            const session = selectedSession;
+            if (!session) return;
+
+            const currentStepData = session.steps?.find(s => s.step_number === selectedStep) || {};
+            const stepName = getStepName(selectedStep);
+            const photoUrl = currentStepData.photo_url || '';
+            const isTestDR = session.dr_number.toUpperCase().startsWith('DRTEST');
+
+            detailsPanel.innerHTML = `
+                <!-- QA Progress Banner -->
+                <div class="qa-progress-banner" id="qaProgressBanner">
+                    <div class="qa-icon">🤖</div>
+                    <div class="qa-info">
+                        <div class="qa-title" id="qaTitle">AI Quality Assessment</div>
+                        <div class="qa-subtitle" id="qaSubtitle">Click "Run AI QA" to analyze photos</div>
+                    </div>
+                    <div id="qaProgressArea"></div>
+                </div>
+
+                <!-- Detail Header -->
+                <div class="detail-header">
+                    <div class="detail-title-area">
+                        <div>
+                            <h2 class="detail-title">${session.dr_number}</h2>
+                            <p class="detail-subtitle">${session.project} • ${formatDateTime(session.started_at)}</p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <button class="btn btn-qa" onclick="triggerQA('${session.dr_number}', '${session.project}')">
+                            ✨ Run AI QA
+                        </button>
+                        <button class="btn btn-sync" onclick="syncToSharePoint('${session.dr_number}', '${session.project}')">
+                            ☁ SharePoint
+                        </button>
+                        ${isTestDR ? `<button class="btn btn-delete" onclick="deleteTestDR('${session.dr_number}', '${session.project}')">🗑 Delete</button>` : ''}
+                    </div>
+                </div>
+
+                <!-- Meta Info -->
+                <div class="meta-grid">
+                    <div class="meta-item">
+                        <div class="meta-label">Progress</div>
+                        <div class="meta-value">${session.steps?.filter(s => s.has_photo).length || 0}/${session.total_steps}</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Duration</div>
+                        <div class="meta-value">${session.duration_minutes || 0}m</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Technician</div>
+                        <div class="meta-value">${session.technician_name || 'Unknown'}</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">GPS</div>
+                        <div class="meta-value">${session.gps_status || 'N/A'}</div>
+                    </div>
+                </div>
+
+                <!-- Photo Viewer -->
+                <div class="photo-viewer-section">
+                    <div class="photo-and-analysis">
+                    <div class="photo-main" onclick="openLightbox()">
+                        ${photoUrl
+                            ? `<img id="mainPhoto" src="${photoUrl}" alt="Step ${selectedStep}">`
+                            : '<div style="color:var(--text-secondary)">No photo available</div>'
+                        }
+                        ${photoUrl ? `
+                        <div class="photo-nav">
+                            <button onclick="event.stopPropagation(); navigateStep(-1)">◀</button>
+                            <span class="current">${selectedStep} / ${session.total_steps}</span>
+                            <button onclick="event.stopPropagation(); navigateStep(1)">▶</button>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="step-analysis">
+                        <div class="step-info-header">
+                            <span class="step-name">${selectedStep}. ${stepName}</span>
+                            <span class="step-status ${currentStepData.ai_status || 'pending'}">${formatStepStatus(currentStepData)}</span>
+                        </div>
+                        <div class="ai-findings" id="stepFindings">
+                            ${renderStepFindings(currentStepData)}
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                <!-- Action buttons - DRAGGABLE floating container -->
+                <div class="floating-actions" id="floatingActions">
+                    <div class="drag-handle" id="dragHandle">
+                        <div class="drag-handle-icon"></div>
+                    </div>
+                    <div class="button-row">
+                        <button class="btn btn-approve" onclick="approveStep(${selectedStep})">✓ Approve</button>
+                        <button class="btn btn-reject" onclick="rejectStep(${selectedStep})">✗ Reject</button>
+                    </div>
+                </div>
+
+                <!-- Step Navigator -->
+                <div class="step-navigator">
+                    <div class="step-nav-header">
+                        <span class="step-nav-title">Verification Steps</span>
+                        <span class="step-nav-progress">${session.steps?.filter(s => s.has_photo).length || 0} of ${session.total_steps} uploaded</span>
+                    </div>
+                    <div class="steps-horizontal">
+                        ${(session.steps || []).map((step, i) => `
+                            <div class="step-chip ${step.step_number === selectedStep ? 'current' : ''} ${step.ai_status || step.status}"
+                                 onclick="goToStep(${step.step_number})">
+                                <span class="step-chip-num">${step.step_number}</span>
+                                <span class="step-chip-name">${getStepShortName(step.step_number)}</span>
+                                <div class="step-chip-status ${step.ai_status || step.status}"></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Load QA status for this DR
+            loadQAStatus(session.dr_number, session.project);
+        }
+
+        // Render step findings
+        function renderStepFindings(stepData) {
+            if (!stepData.ai_findings && !stepData.ai_issues) {
+                return '<p style="color:var(--text-secondary)">No AI analysis available yet. Click "Run AI QA" to analyze.</p>';
+            }
+
+            let html = '';
+            if (stepData.ai_confidence) {
+                html += `<p><strong>Confidence:</strong> ${Math.round(stepData.ai_confidence * 100)}%</p>`;
+            }
+            if (stepData.ai_findings) {
+                html += `<h4>Findings</h4>`;
+                const findings = Array.isArray(stepData.ai_findings) ? stepData.ai_findings : [stepData.ai_findings];
+                findings.forEach(f => {
+                    html += `<div class="finding-item"><span class="finding-icon">•</span><span>${f}</span></div>`;
+                });
+            }
+            if (stepData.ai_issues && stepData.ai_issues.length > 0) {
+                html += `<h4 style="color:var(--accent-red)">Issues</h4>`;
+                stepData.ai_issues.forEach(issue => {
+                    html += `<div class="finding-item"><span class="finding-icon" style="color:var(--accent-red)">⚠</span><span>${issue}</span></div>`;
+                });
+            }
+            return html;
+        }
+
+        // Format step status
+        function formatStepStatus(stepData) {
+            if (stepData.ai_status === 'passed') return 'PASSED';
+            if (stepData.ai_status === 'failed') return 'FAILED';
+            if (stepData.ai_status === 'needs_review') return 'REVIEW';
+            if (stepData.status === 'approved' || stepData.status === 'verified') return 'APPROVED';
+            return 'PENDING';
+        }
+
+        // Step names
+        function getStepName(num) {
+            const names = {
+                1: 'House Photo', 2: 'Cable from Pole', 3: 'Cable Entry Outside',
+                4: 'Cable Entry Inside', 5: 'Wall for Installation', 6: 'ONT Back After Install',
+                7: 'Power Meter Reading', 8: 'ONT Barcode/Serial', 9: 'UPS Serial Number',
+                10: 'Final Installation', 11: 'Green Lights'
+            };
+            return names[num] || `Step ${num}`;
+        }
+
+        function getStepShortName(num) {
+            const names = {
+                1: 'House', 2: 'Cable Pole', 3: 'Entry Out',
+                4: 'Entry In', 5: 'Wall', 6: 'ONT Back',
+                7: 'Power', 8: 'Barcode', 9: 'UPS',
+                10: 'Final', 11: 'Lights'
+            };
+            return names[num] || `Step ${num}`;
+        }
+
+        // Navigate steps
+        function navigateStep(delta) {
+            const newStep = selectedStep + delta;
+            if (newStep >= 1 && newStep <= selectedSession.total_steps) {
+                goToStep(newStep);
+            }
+        }
+
+        function goToStep(stepNum) {
+            selectedStep = stepNum;
+            renderSessionDetail();
+        }
+
+        // Lightbox
+        function openLightbox() {
+            const img = document.getElementById('mainPhoto');
+            if (!img) return;
+            document.getElementById('lightboxImg').src = img.src;
+            document.getElementById('lightboxInfo').textContent = `Step ${selectedStep}: ${getStepName(selectedStep)}`;
+            document.getElementById('lightbox').classList.add('active');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+        }
+
+        function lightboxNav(delta) {
+            navigateStep(delta);
+            const stepData = selectedSession.steps?.find(s => s.step_number === selectedStep);
+            if (stepData?.photo_url) {
+                document.getElementById('lightboxImg').src = stepData.photo_url;
+                document.getElementById('lightboxInfo').textContent = `Step ${selectedStep}: ${getStepName(selectedStep)}`;
+            }
+        }
+
+        // Close lightbox on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') lightboxNav(-1);
+            if (e.key === 'ArrowRight') lightboxNav(1);
+        });
+
+        // QA Functions
+        async function triggerQA(drNumber, project) {
+            try {
+                showToast('Starting AI QA analysis...', 'info');
+                updateQABanner('processing', 'Starting Analysis...', 'Initializing AI evaluation');
+
+                const response = await fetch(`${DR_API_BASE}/qa/trigger/${drNumber}?project=${project}`, { method: 'POST' });
+                if (!response.ok) throw new Error('Failed to trigger QA');
+
+                const result = await response.json();
+                showToast('QA analysis started', 'success');
+
+                // Start polling for status
+                startQAPolling(drNumber, project);
+            } catch (error) {
+                console.error('QA trigger error:', error);
+                showToast('Failed to start QA: ' + error.message, 'error');
+                updateQABanner('pending', 'AI Quality Assessment', 'Click "Run AI QA" to analyze photos');
+            }
+        }
+
+        function startQAPolling(drNumber, project) {
+            if (qaPollingInterval) clearInterval(qaPollingInterval);
+
+            const poll = async () => {
+                try {
+                    const response = await fetch(`${DR_API_BASE}/qa/status/${drNumber}?project=${project}`);
+                    if (!response.ok) return;
+
+                    const status = await response.json();
+                    updateQABannerFromStatus(status);
+
+                    if (status.status === 'completed' || status.status === 'error') {
+                        clearInterval(qaPollingInterval);
+                        qaPollingInterval = null;
+                        loadSessions(); // Refresh list
+                        if (selectedSession && selectedSession.dr_number === drNumber) {
+                            selectSession(drNumber, project); // Refresh detail
+                        }
+                    }
+                } catch (e) { console.error('QA poll error:', e); }
+            };
+
+            poll();
+            qaPollingInterval = setInterval(poll, 2000);
+        }
+
+        async function loadQAStatus(drNumber, project) {
+            console.log('[loadQAStatus] Called with:', drNumber, project);
+            try {
+                const response = await fetch(`${DR_API_BASE}/qa/status/${drNumber}?project=${project}`);
+                console.log('[loadQAStatus] Response status:', response.status, response.ok);
+                if (response.ok) {
+                    const status = await response.json();
+                    console.log('[loadQAStatus] QA status:', status.status, 'Has results:', !!status.results, 'Results count:', status.results?.length);
+                    updateQABannerFromStatus(status);
+
+                    if (status.status === 'in_progress') {
+                        startQAPolling(drNumber, project);
+                    }
+
+                    // Auto-load existing QA results if available
+                    const terminalStatuses = ['completed', 'needs_review', 'passed', 'failed'];
+                    console.log('[loadQAStatus] Checking terminal status:', status.status, 'In list:', terminalStatuses.includes(status.status));
+                    if (terminalStatuses.includes(status.status)) {
+                        console.log('[loadQAStatus] Calling renderExistingQAResults...');
+                        renderExistingQAResults(status);
+                    }
+                }
+            } catch (e) { console.error('[loadQAStatus] Error:', e); }
+        }
+
+        // Photo type to step mapping
+        const PHOTO_TYPE_TO_STEP = {
+            // Step 1: House Photo
+            'ph_prop': 1, 'ph_prop_2': 1, 'ph_prop_3': 1,
+            'ph_sign1': 1, 'ph_sign1_2': 1, 'ph_sign1_3': 1,
+            'ph_sign2': 1, 'ph_sign3': 1,
+            // Step 2: Cable Pole / Cable Route
+            'ph_cbl_r': 2, 'ph_cbl': 2, 'ph_pole': 2, 'ph_drop': 2,
+            // Step 3: Entry Out / Home Line  
+            'ph_hm_ln': 3, 'ph_entry_out': 3, 'ph_outs': 3,
+            // Step 4: Entry In / Home Entry
+            'ph_hm_en': 4, 'ph_entry_in': 4,
+            // Step 5: Wall
+            'ph_wall': 5, 'ph_wall_2': 5,
+            // Step 6: ONT Back
+            'ph_ont': 6, 'ph_ont_back': 6, 'ph_ont_2': 6, 'ph_after': 6,
+            // Step 7: Power Meter
+            'ph_powm': 7, 'ph_powm1': 7, 'ph_powm2': 7, 'ph_power': 7,
+            // Step 8: Barcode / Label
+            'ph_bl': 8, 'ph_barcode': 8, 'ph_label': 8,
+            // Step 9: UPS
+            'ph_ups': 9, 'ph_ups_2': 9,
+            // Step 10: Final / After
+            'ph_final': 10,
+            // Step 11: Lights / LED
+            'ph_lights': 11, 'ph_led': 11, 'ph_ont_led': 11
+        };
+
+        // Build steps array from photos array
+        function buildStepsFromPhotos(session) {
+            if (!session || !session.photos) return;
+            
+            // Initialize steps array for all 11 steps
+            session.steps = [];
+            for (let i = 1; i <= 11; i++) {
+                session.steps.push({
+                    step_number: i,
+                    photo_url: null,
+                    status: "pending",
+                    ai_status: null,
+                    has_photo: false
+                });
+            }
+            
+            // Map photos to steps
+            session.photos.forEach(photo => {
+                // Handle both object and string photo formats
+                const photoObj = typeof photo === 'string' ? { filename: photo } : photo;
+                if (!photoObj.filename) return;
+                
+                let stepNum = null;
+                let photoType = null;
+                
+                // First, try to use step_number directly from photo (1Map format)
+                if (photoObj.step_number) {
+                    stepNum = photoObj.step_number;
+                    photoType = photoObj.photo_type || 'unknown';
+                } else {
+                    // Fall back to extracting from filename
+                    // Handle both formats: DR123_ph_prop_456.jpg and ph_prop_456.jpg
+                    const match = photoObj.filename.match(/(?:_|^)(ph_[a-z0-9_]+)_\d+\./i);
+                    if (match) {
+                        photoType = match[1].toLowerCase();
+                        stepNum = PHOTO_TYPE_TO_STEP[photoType];
+                    }
+                }
+                
+                if (stepNum && stepNum >= 1 && stepNum <= 11) {
+                    const step = session.steps.find(s => s.step_number === stepNum);
+                    if (step && !step.photo_url) {
+                        step.photo_url = API_BASE + "/photo/" + session.dr_number + "/" + photoObj.filename;
+                        step.has_photo = true;
+                        step.status = "uploaded";
+                        step.photo_filename = photoObj.filename;
+                        step.photo_type = photoType;
+                        step.photo_id = photoObj.photo_id;
+                        step.source = photoObj.source || 'local';
+                    }
+                }
+            });
+            
+            console.log("[buildStepsFromPhotos] Built steps:", session.steps.filter(s => s.has_photo).length, "with photos");
+        }
+
+        // Store QA results globally for access
+        let currentQAResults = {};
+
+        // Determine AI status from score
+        function getAIStatusFromScore(score) {
+            if (score >= 80) return 'passed';
+            if (score >= 50) return 'review';
+            return 'failed';
+        }
+
+        // Render existing QA results into step analysis
+        function renderExistingQAResults(qaStatus) {
+            console.log('renderExistingQAResults called with:', qaStatus);
+            if (!qaStatus.results || !selectedSession) {
+                console.log('Early return - results:', !!qaStatus.results, 'session:', !!selectedSession);
+                return;
+            }
+
+            // Build QA results map by photo_type
+            currentQAResults = {};
+            qaStatus.results.forEach(result => {
+                let photoType = result.photo_type || extractPhotoType(result.filename);
+                // Normalize: add ph_ prefix if missing (API returns 'wall', PHOTO_TYPE_TO_STEP expects 'ph_wall')
+                if (photoType && !photoType.startsWith('ph_')) {
+                    photoType = 'ph_' + photoType;
+                }
+                if (photoType) {
+                    const overallScore = result.scores?.overall || 0;
+                    const aiStatus = getAIStatusFromScore(overallScore);
+                    currentQAResults[photoType] = {
+                        ai_status: aiStatus,
+                        ai_confidence: result.confidence,
+                        ai_findings: result.summary || result.detailed_analysis,
+                        ai_issues: result.issues || [],
+                        ai_recommendations: result.recommendations,
+                        scores: result.scores,
+                        step_number: PHOTO_TYPE_TO_STEP[photoType]
+                    };
+                }
+            });
+            console.log('Built QA results map:', currentQAResults);
+
+            // Re-render the current step findings
+            const findingsEl = document.getElementById('stepFindings');
+            if (findingsEl) {
+                const stepQA = getQAForCurrentStep();
+                findingsEl.innerHTML = renderStepFindingsFromQA(stepQA);
+            }
+
+            // Update step status badge
+            const stepStatusEl = document.querySelector('.step-status');
+            if (stepStatusEl) {
+                const stepQA = getQAForCurrentStep();
+                if (stepQA) {
+                    stepStatusEl.className = `step-status ${stepQA.ai_status}`;
+                    stepStatusEl.textContent = stepQA.ai_status === 'passed' ? '✓ Passed' :
+                                               stepQA.ai_status === 'failed' ? '✗ Failed' : '⚠ Review';
+                }
+            }
+
+            // Update step chips based on QA results
+            updateStepChipsFromQA();
+        }
+
+        // Extract photo type from filename
+        function extractPhotoType(filename) {
+            if (!filename) return null;
+            const match = filename.match(/_ph_([a-z0-9_]+)_/i);
+            return match ? 'ph_' + match[1] : null;
+        }
+
+        // Get QA result for current step
+        function getQAForCurrentStep() {
+            // Find any QA result that maps to current step
+            for (const [photoType, qa] of Object.entries(currentQAResults)) {
+                if (PHOTO_TYPE_TO_STEP[photoType] === selectedStep) {
+                    return qa;
+                }
+            }
+            return null;
+        }
+
+        // Render step findings from QA data
+        function renderStepFindingsFromQA(qa) {
+            if (!qa) {
+                return '<p style="color:var(--text-secondary)">No AI analysis available for this step.</p>';
+            }
+
+            const statusColor = qa.ai_status === 'passed' ? '#22c55e' :
+                               qa.ai_status === 'failed' ? '#ef4444' : '#f59e0b';
+            const score = qa.scores?.overall || 0;
+
+            let html = `
+                <div class="qa-result-summary" style="border-left: 3px solid ${statusColor}; padding-left: 12px; margin-bottom: 12px;">
+                    <div style="font-weight: 600; color: ${statusColor}; margin-bottom: 4px;">
+                        AI Score: ${score}/100 - ${qa.ai_status.toUpperCase()}
+                    </div>
+                    <div style="font-size: 13px; color: var(--text-secondary);">
+                        Confidence: ${Math.round((qa.ai_confidence || 0) * 100)}%
+                    </div>
+                </div>
+                <div style="margin-bottom: 12px;">${qa.ai_findings || 'No detailed findings.'}</div>
+            `;
+
+            if (qa.ai_issues && qa.ai_issues.length > 0) {
+                html += `<div style="margin-bottom: 12px;"><strong>Issues:</strong><ul style="margin: 4px 0; padding-left: 20px;">`;
+                qa.ai_issues.forEach(issue => {
+                    html += `<li style="color: #ef4444;">${issue}</li>`;
+                });
+                html += `</ul></div>`;
+            }
+
+            if (qa.ai_recommendations) {
+                html += `<div><strong>Recommendations:</strong><p style="margin: 4px 0; color: var(--text-secondary);">${qa.ai_recommendations}</p></div>`;
+            }
+
+            return html;
+        }
+
+        // Update step chips from QA results
+        function updateStepChipsFromQA() {
+            const stepChips = document.querySelectorAll('.step-chip');
+            stepChips.forEach(chip => {
+                const stepNum = parseInt(chip.querySelector('.step-chip-num')?.textContent);
+                // Find QA result for this step
+                let stepQA = null;
+                for (const [photoType, qa] of Object.entries(currentQAResults)) {
+                    if (PHOTO_TYPE_TO_STEP[photoType] === stepNum) {
+                        stepQA = qa;
+                        break;
+                    }
+                }
+
+                if (stepQA) {
+                    chip.classList.remove('passed', 'failed', 'review', 'pending');
+                    chip.classList.add(stepQA.ai_status === 'review' ? 'review' : stepQA.ai_status);
+                    const statusDot = chip.querySelector('.step-chip-status');
+                    if (statusDot) {
+                        statusDot.className = `step-chip-status ${stepQA.ai_status === 'review' ? 'review' : stepQA.ai_status}`;
+                    }
+                }
+            });
+        }
+
+        function updateQABannerFromStatus(status) {
+            if (status.status === 'in_progress') {
+                const progress = (status.progress?.processed_photos || status.photos_processed) && (status.progress?.total_photos || status.total_photos)
+                    ? Math.round(((status.progress?.processed_photos || status.photos_processed || 0) / (status.progress?.total_photos || status.total_photos || 1)) * 100)
+                    : 0;
+                updateQABanner('processing', 'AI Analysis in Progress',
+                    `Processing photo ${status.progress?.processed_photos || status.photos_processed || 0} of ${status.progress?.total_photos || status.total_photos || 0}`,
+                    progress, status);
+            } else if (['completed', 'needs_review', 'passed', 'failed'].includes(status.status)) {
+                // Handle all terminal statuses
+                const passed = status.summary?.passed_count || status.passed_count || 0;
+                const failed = status.summary?.failed_count || status.failed_count || 0;
+                const review = status.summary?.needs_review_count || status.needs_review_count || 0;
+                const total = status.progress?.total_photos || status.summary?.total_photos || (passed + failed + review);
+
+                let bannerType = 'passed';
+                let title = 'QA Complete - All Passed';
+                if (failed > 0) {
+                    bannerType = 'failed';
+                    title = 'QA Complete - Issues Found';
+                } else if (review > 0) {
+                    bannerType = 'review';
+                    title = 'QA Complete - Needs Review';
+                }
+
+                updateQABanner(bannerType, title,
+                    `${total} photos: ${passed} passed, ${failed} failed, ${review} review`,
+                    100, { passed, failed, review });
+            } else {
+                updateQABanner('pending', 'AI Quality Assessment', 'Click "Run AI QA" to analyze photos');
+            }
+        }
+
+        function updateQABanner(type, title, subtitle, progress = 0, stats = null) {
+            const banner = document.getElementById('qaProgressBanner');
+            const titleEl = document.getElementById('qaTitle');
+            const subtitleEl = document.getElementById('qaSubtitle');
+            const progressArea = document.getElementById('qaProgressArea');
+
+            if (!banner) return;
+
+            banner.className = 'qa-progress-banner ' + type;
+            titleEl.textContent = title;
+            subtitleEl.textContent = subtitle;
+
+            if (type === 'processing') {
+                progressArea.innerHTML = `
+                    <div class="qa-progress-bar">
+                        <div class="qa-progress-fill" style="width: ${progress}%"></div>
+                    </div>
+                `;
+            } else if (stats && (stats.passed !== undefined || stats.failed !== undefined)) {
+                progressArea.innerHTML = `
+                    <div class="qa-stats">
+                        <span class="qa-stat pass">✓ ${stats.passed || 0}</span>
+                        <span class="qa-stat fail">✗ ${stats.failed || 0}</span>
+                        <span class="qa-stat review">⚠ ${stats.review || 0}</span>
+                    </div>
+                `;
+            } else {
+                progressArea.innerHTML = '';
+            }
+        }
+
+        // SharePoint sync
+        async function syncToSharePoint(drNumber, project) {
+            try {
+                showToast('Syncing to SharePoint...', 'info');
+                const response = await fetch(`${DR_API_BASE}/sync/sharepoint/${drNumber}?project=${project}`, { method: 'POST' });
+                if (!response.ok) throw new Error('Sync failed');
+                const result = await response.json();
+                showToast(`SharePoint sync complete: ${result.files_count || 0} files`, 'success');
+            } catch (error) {
+                showToast('Sync failed: ' + error.message, 'error');
+            }
+        }
+
+        // Delete test DR
+        async function deleteTestDR(drNumber, project) {
+            if (!drNumber.toUpperCase().startsWith('DRTEST')) {
+                showToast('Can only delete test DRs', 'error');
+                return;
+            }
+            if (!confirm(`Delete test DR ${drNumber}?\n\nThis permanently removes all photos and data.`)) return;
+
+            try {
+                showToast('Deleting...', 'info');
+                const response = await fetch(`${DR_API_BASE}/test-dr/${drNumber}?project=${project}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error('Delete failed');
+                showToast(`${drNumber} deleted`, 'success');
+                selectedSession = null;
+                detailsPanel.innerHTML = '<div class="empty-state"><p>Select a submission</p></div>';
+                loadSessions();
+            } catch (error) {
+                showToast('Delete failed: ' + error.message, 'error');
+            }
+        }
+
+        // Approve/Reject step
+        async function approveStep(stepNum) {
+            if (!selectedSession) return;
+            const project = selectedSession.project || 'LAW';
+            
+            try {
+                const response = await fetch(
+                    `${API_BASE}/sessions/${selectedSession.dr_number}/step?step_number=${stepNum}&status=approved&project=${project}`,
+                    { method: 'PUT' }
+                );
+                
+                if (response.ok) {
+                    showToast(`Step ${stepNum} approved`, 'success');
+                    
+                    // Move to next step if not last
+                    if (stepNum < 11) {
+                        selectedStep = stepNum + 1;
+                        renderSessionDetail();
+                    } else {
+                        showToast('All steps completed!', 'success');
+                        await loadSessions();
+                    }
+                } else {
+                    const err = await response.json();
+                    showToast(err.detail || 'Failed to approve step', 'error');
+                }
+            } catch (error) {
+                console.error('Approve step error:', error);
+                showToast('Error approving step', 'error');
+            }
+        }
+
+        async function rejectStep(stepNum) {
+            if (!selectedSession) return;
+            const project = selectedSession.project || 'LAW';
+            
+            try {
+                const response = await fetch(
+                    `${API_BASE}/sessions/${selectedSession.dr_number}/step?step_number=${stepNum}&status=rejected&project=${project}`,
+                    { method: 'PUT' }
+                );
+                
+                if (response.ok) {
+                    showToast(`Step ${stepNum} rejected`, 'warning');
+                    
+                    // Move to next step if not last
+                    if (stepNum < 11) {
+                        selectedStep = stepNum + 1;
+                        renderSessionDetail();
+                    } else {
+                        showToast('All steps completed!', 'success');
+                        await loadSessions();
+                    }
+                } else {
+                    const err = await response.json();
+                    showToast(err.detail || 'Failed to reject step', 'error');
+                }
+            } catch (error) {
+                console.error('Reject step error:', error);
+                showToast('Error rejecting step', 'error');
+            }
+        }
+
+        // WebSocket
+        function connectWebSocket() {
+            ws = new WebSocket(WS_URL);
+            ws.onopen = () => {
+                wsStatus.textContent = 'Live';
+                wsStatusDot.classList.add('connected');
+                console.log('WebSocket connected');
+            };
+            ws.onclose = () => {
+                wsStatus.textContent = 'Disconnected';
+                wsStatusDot.classList.remove('connected');
+                setTimeout(connectWebSocket, 5000);
+            };
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'session_update') {
+                        loadSessions();
+                        if (selectedSession && selectedSession.dr_number === data.dr_number) {
+                            selectSession(data.dr_number, data.project);
+                        }
+                    }
+                } catch (e) {}
+            };
+        }
+
+        // Utilities
+        function formatStatus(status) {
+            return status?.charAt(0).toUpperCase() + status?.slice(1).replace('_', ' ') || 'Unknown';
+        }
+
+        function formatTimeAgo(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000);
+            if (diff < 60) return 'Just now';
+            if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+            if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+            return `${Math.floor(diff/86400)}d ago`;
+        }
+
+        function formatDateTime(dateStr) {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleString('en-GB', {
+                day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+    
+
+        // V16 removed - replaced by V17
+
+    
+
+        // ===== V17: Draggable Buttons with EVENT DELEGATION =====
+        // Uses document-level listeners that survive innerHTML re-renders
+        (function() {
+            let isDragging = false;
+            let startX, startY, startLeft, startTop;
+            let currentContainer = null;
+
+            // EVENT DELEGATION: Listen on document, not the elements
+            document.addEventListener('mousedown', function(e) {
+                // Check if clicked on drag handle
+                if (e.target.classList.contains('drag-handle') ||
+                    e.target.classList.contains('drag-handle-icon')) {
+                    const container = document.getElementById('floatingActions');
+                    if (container) {
+                        startDrag(e, container);
+                    }
+                }
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (isDragging && currentContainer) {
+                    drag(e);
+                }
+            });
+
+            document.addEventListener('mouseup', function(e) {
+                if (isDragging) {
+                    endDrag();
+                }
+            });
+
+            // Touch support with event delegation
+            document.addEventListener('touchstart', function(e) {
+                if (e.target.classList.contains('drag-handle') ||
+                    e.target.classList.contains('drag-handle-icon')) {
+                    const container = document.getElementById('floatingActions');
+                    if (container && e.touches.length === 1) {
+                        const touch = e.touches[0];
+                        startDrag({
+                            clientX: touch.clientX,
+                            clientY: touch.clientY,
+                            preventDefault: () => e.preventDefault()
+                        }, container);
+                    }
+                }
+            }, { passive: false });
+
+            document.addEventListener('touchmove', function(e) {
+                if (isDragging && currentContainer && e.touches.length === 1) {
+                    const touch = e.touches[0];
+                    drag({ clientX: touch.clientX, clientY: touch.clientY });
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            document.addEventListener('touchend', function(e) {
+                if (isDragging) {
+                    endDrag();
+                }
+            });
+
+            // Double-click to reset with event delegation
+            document.addEventListener('dblclick', function(e) {
+                if (e.target.classList.contains('drag-handle') ||
+                    e.target.classList.contains('drag-handle-icon')) {
+                    resetPosition();
+                }
+            });
+
+            function startDrag(e, container) {
+                isDragging = true;
+                currentContainer = container;
+                container.classList.add('dragging');
+
+                const rect = container.getBoundingClientRect();
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = rect.left;
+                startTop = rect.top;
+
+                // Remove transform-based centering
+                container.style.transform = 'none';
+                container.style.bottom = 'auto';
+                container.style.left = startLeft + 'px';
+                container.style.top = startTop + 'px';
+
+                e.preventDefault();
+            }
+
+            function drag(e) {
+                if (!isDragging || !currentContainer) return;
+
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                let newLeft = startLeft + dx;
+                let newTop = startTop + dy;
+
+                // Keep within viewport bounds
+                const rect = currentContainer.getBoundingClientRect();
+                const maxLeft = window.innerWidth - rect.width;
+                const maxTop = window.innerHeight - rect.height;
+
+                newLeft = Math.max(0, Math.min(newLeft, maxLeft));
+                newTop = Math.max(0, Math.min(newTop, maxTop));
+
+                currentContainer.style.left = newLeft + 'px';
+                currentContainer.style.top = newTop + 'px';
+            }
+
+            function endDrag() {
+                if (!isDragging) return;
+
+                isDragging = false;
+                if (currentContainer) {
+                    currentContainer.classList.remove('dragging');
+
+                    // Save position to localStorage
+                    const rect = currentContainer.getBoundingClientRect();
+                    localStorage.setItem('floatingActionsPosition', JSON.stringify({
+                        left: rect.left,
+                        top: rect.top
+                    }));
+                }
+                currentContainer = null;
+            }
+
+            function resetPosition() {
+                const container = document.getElementById('floatingActions');
+                if (!container) return;
+
+                // Reset to default bottom center
+                container.style.left = '50%';
+                container.style.top = 'auto';
+                container.style.bottom = '10px';
+                container.style.transform = 'translateX(-50%)';
+
+                localStorage.removeItem('floatingActionsPosition');
+                console.log('Button position reset to default');
+            }
+
+            // Apply saved position whenever container appears
+            function applySavedPosition() {
+                const container = document.getElementById('floatingActions');
+                if (!container) return;
+
+                const savedPos = localStorage.getItem('floatingActionsPosition');
+                if (savedPos) {
+                    try {
+                        const pos = JSON.parse(savedPos);
+                        // Validate position is within viewport
+                        const maxLeft = window.innerWidth - 300;
+                        const maxTop = window.innerHeight - 80;
+
+                        if (pos.left >= 0 && pos.left <= maxLeft &&
+                            pos.top >= 0 && pos.top <= maxTop) {
+                            container.style.left = pos.left + 'px';
+                            container.style.top = pos.top + 'px';
+                            container.style.bottom = 'auto';
+                            container.style.transform = 'none';
+                        }
+                    } catch(e) {
+                        console.warn('Invalid saved position, using default');
+                    }
+                }
+            }
+
+            // Use MutationObserver to detect when floatingActions appears
+            const observer = new MutationObserver(function(mutations) {
+                for (const mutation of mutations) {
+                    if (mutation.type === 'childList') {
+                        const container = document.getElementById('floatingActions');
+                        if (container && !container.dataset.positionApplied) {
+                            container.dataset.positionApplied = 'true';
+                            applySavedPosition();
+                        }
+                    }
+                }
+            });
+
+            // Start observing
+            observer.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+
+            // Also check on page load
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', applySavedPosition);
+            } else {
+                applySavedPosition();
+            }
+
+            // Expose reset function globally
+            window.resetButtonPosition = resetPosition;
+        })();
+        // ===== End V17 Draggable =====
+
+    </script>
+</body>
+</html>
